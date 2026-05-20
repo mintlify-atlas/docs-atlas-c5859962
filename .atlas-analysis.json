@@ -1,0 +1,89 @@
+{
+  "projectType": "saas",
+  "projectName": "GymFlow",
+  "projectDescription": "A full-stack gym workout tracking web application with an Angular frontend and Symfony PHP backend, enabling users to log exercises, track workout history, and visualize fitness progress.",
+  "theme": "almond",
+  "primaryColor": "#2D6A4F",
+  "lightColor": "#52B788",
+  "darkColor": "#1B4332",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/exercises",
+              "features/workouts",
+              "features/history",
+              "features/progress"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/environment",
+              "deployment/database"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/users",
+              "api/exercises",
+              "api/workouts",
+              "api/history",
+              "api/progress"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "JWT-based user authentication and registration",
+    "Exercise library browsing by muscle group",
+    "Workout logging with sets, reps, weight, and comments",
+    "Full workout history per user",
+    "Progress tracking over time per exercise",
+    "Angular SPA frontend with TypeScript",
+    "Symfony 7.4 REST API backend",
+    "Docker Compose deployment with MariaDB"
+  ],
+  "publicApiSurface": [
+    "GET /api — API status",
+    "POST /api/register — Register new user",
+    "POST /api/login_check — JWT login",
+    "GET /api/me — Get current user profile",
+    "PUT /api/me — Update user profile",
+    "GET /api/exercises — List exercises (filterable by muscle_group_id)",
+    "GET /api/exercises_muscles — List exercise-muscle relationships",
+    "GET /api/muscle_groups — List muscle groups",
+    "POST /api/workouts — Log a workout",
+    "PUT /api/workouts/{id} — Update a workout",
+    "DELETE /api/workouts/{id} — Delete a workout",
+    "GET /api/history — Get user workout history",
+    "GET /api/progress — Get exercise progress over time"
+  ]
+}

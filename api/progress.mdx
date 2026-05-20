@@ -1,0 +1,90 @@
+---
+title: 'GET /api/progress — exercise progress over time'
+description: 'Track how weight, sets, and reps evolve for a single exercise using a date-windowed, chronologically sorted response. Requires a JWT.'
+---
+
+The progress endpoint returns chronologically sorted workout data for a single exercise within a rolling time window. It is designed to power progress charts: each item represents one logged session, giving you the date alongside the performance values.
+
+This endpoint requires a valid JWT. See [Authentication](/api/authentication) for how to obtain a token.
+
+---
+
+## Get exercise progress
+
+**`GET /api/progress`**
+
+<ParamField query="exercise" type="string" required>
+  The exact name of the exercise to query. Must match the `exercise_name` field returned by [GET /api/history](/api/history) or the `name` field from [GET /api/exercises](/api/exercises).
+</ParamField>
+
+<ParamField query="months" type="integer">
+  How many months of history to include, counting back from today. Defaults to `6` when omitted. Use `months=12` for a full year view.
+</ParamField>
+
+**Example request — default 6-month window**
+
+```bash
+curl "https://api.gymflow.example/api/progress?exercise=Bench%20Press" \
+  -H "Authorization: Bearer <your_token>"
+```
+
+**Example request — custom 12-month window**
+
+```bash
+curl "https://api.gymflow.example/api/progress?exercise=Bench%20Press&months=12" \
+  -H "Authorization: Bearer <your_token>"
+```
+
+**Example response — 200 OK**
+
+```json
+[
+  {
+    "date": "2024-01-08",
+    "weight": 70.0,
+    "sets": 4,
+    "reps": 8
+  },
+  {
+    "date": "2024-01-22",
+    "weight": 72.5,
+    "sets": 4,
+    "reps": 8
+  },
+  {
+    "date": "2024-02-05",
+    "weight": 75.0,
+    "sets": 4,
+    "reps": 9
+  }
+]
+```
+
+Results are ordered by date ascending, oldest first. An empty array `[]` is returned when no workouts for that exercise fall within the requested window.
+
+<ResponseField name="date" type="string">
+  The date the workout was logged, formatted as `Y-m-d` (e.g. `"2024-02-05"`).
+</ResponseField>
+
+<ResponseField name="weight" type="float">
+  Weight used during that session. Returns `0` when no weight was recorded.
+</ResponseField>
+
+<ResponseField name="sets" type="integer">
+  Number of sets logged in that session.
+</ResponseField>
+
+<ResponseField name="reps" type="integer">
+  Number of repetitions per set logged in that session.
+</ResponseField>
+
+<Note>
+  Exercise name matching is case-sensitive and must be an exact string match. `"bench press"` and `"Bench Press"` are treated as different exercises. Use the `name` values from [GET /api/exercises](/api/exercises) or the `exercise_name` values from [GET /api/history](/api/history) to ensure the string is correct.
+</Note>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `400`  | The `exercise` query parameter is missing. |
+| `401`  | Missing or invalid Bearer token. |

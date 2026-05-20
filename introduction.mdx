@@ -1,0 +1,67 @@
+---
+title: "GymFlow: Track workouts and visualize fitness progress"
+description: "GymFlow is a full-stack gym tracking app with an Angular frontend and Symfony REST API. Log exercises, monitor history, and chart your progress over time."
+---
+
+GymFlow is a workout tracking web application that helps you stay consistent at the gym. With GymFlow, you can browse a structured exercise library, log every set and rep, review your workout history, and visualize your strength gains over time — all from a clean, responsive interface.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get GymFlow running locally and log your first workout in minutes.
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how the Angular frontend, Symfony API, and MariaDB fit together.
+  </Card>
+  <Card title="Core Features" icon="dumbbell" href="/features/exercises">
+    Explore exercises, log workouts, review history, and track progress.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/authentication">
+    Full REST API documentation for every endpoint GymFlow exposes.
+  </Card>
+</CardGroup>
+
+## What you can do with GymFlow
+
+GymFlow covers the complete workout tracking workflow:
+
+<CardGroup cols={2}>
+  <Card title="Exercise library" icon="book-open" href="/features/exercises">
+    Browse exercises organized by muscle group, each with an image and targeted muscles listed.
+  </Card>
+  <Card title="Workout logging" icon="pen-to-square" href="/features/workouts">
+    Record sets, reps, weight, and optional comments for any exercise in the library.
+  </Card>
+  <Card title="Workout history" icon="clock-rotate-left" href="/features/history">
+    Review every session you have logged, sorted by date, in a searchable list.
+  </Card>
+  <Card title="Progress charts" icon="chart-line" href="/features/progress">
+    Visualize how your weight and volume for a given exercise have changed over months.
+  </Card>
+</CardGroup>
+
+## Getting started
+
+<Steps>
+  <Step title="Deploy with Docker">
+    Clone the repository and run `docker compose up -d` to start the PHP server and MariaDB database.
+  </Step>
+  <Step title="Create an account">
+    Register via the web app or call `POST /api/register` with your email, username, and password.
+  </Step>
+  <Step title="Log in and get your token">
+    Authenticate with `POST /api/login_check` to receive a JWT you can use for all protected endpoints.
+  </Step>
+  <Step title="Start tracking">
+    Browse the exercise library, log your first workout, and check your progress chart after a few sessions.
+  </Step>
+</Steps>
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Angular 19 + TypeScript |
+| Backend | Symfony 7.4 (PHP 8.2+) |
+| Authentication | LexikJWT |
+| Database | MariaDB 10.11 |
+| Deployment | Docker Compose |

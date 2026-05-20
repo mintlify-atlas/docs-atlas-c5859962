@@ -1,81 +1,200 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Get started with GymFlow"
+description: "Clone the repo, start the Docker stack, create an account, and log your first workout — everything you need to be up and running in under five minutes."
 ---
 
-## Get started in three steps
+GymFlow runs entirely inside Docker. A single `docker compose up` command starts the PHP/Symfony API on port 8050 and a MariaDB 10.11 database on port 3350, so you do not need PHP, Composer, or a local database installed on your machine.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
 
-### Step 1: Set up your local environment
+<Step title="Clone the repository">
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+Clone the GymFlow repository to your local machine.
 
-### Step 2: Deploy your changes
+```bash
+git clone https://github.com/Lokhy87/gymApp.git
+cd gymApp
+```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Note>
+  The repository root contains the `Dockerfile`, `docker-compose.yml`, and both the `backend/` and `frontend/` directories.
+</Note>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+</Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+<Step title="Start the Docker stack">
 
-### Step 3: Go live
+Build the PHP image and start both services in the background.
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+```bash
+docker compose up -d --build
+```
+
+Docker Compose starts two containers:
+
+| Container | Service | Exposed port |
+|---|---|---|
+| `gymflow_php_server` | Symfony API (Apache + PHP 8.3) | `8050` → container `8000` |
+| `gymflow_db_server` | MariaDB 10.11 | `3350` → container `3306` |
+
+Once the containers are running, verify the API is online:
+
+```bash
+curl http://localhost:8050/api
+```
+
+Expected response:
+
+```json
+{
+  "project": "GymFlow API",
+  "version": "1.0",
+  "status": "online"
+}
+```
+
+<Tip>
+  On the first build, Docker downloads the base `php:8.3-apache` image and installs Composer, the Symfony CLI, and Xdebug. Subsequent starts are much faster because the image is cached.
+</Tip>
+
+</Step>
+
+<Step title="Run database migrations">
+
+With the containers running, open a shell inside the PHP container and apply the Doctrine migrations to create the schema.
+
+```bash
+docker exec -it gymflow_php_server bash
+php bin/console doctrine:migrations:migrate --no-interaction
+exit
+```
+
+<Warning>
+  The MariaDB container uses `root` / `root` credentials by default. Do not expose port 3350 to the public internet in production. See the [environment variables reference](/deployment/environment) for how to override these values.
+</Warning>
+
+</Step>
+
+<Step title="Create an account">
+
+Register a new user account by posting to `POST /api/register`. The `location` field is optional and defaults to `Valencia` if omitted.
+
+```bash
+curl -s -X POST http://localhost:8050/api/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "alex@example.com",
+    "username": "alex",
+    "password": "supersecret",
+    "location": "Madrid"
+  }'
+```
+
+A successful registration returns HTTP 201:
+
+```json
+{
+  "message": "User registered successfully",
+  "user": "alex@example.com"
+}
+```
+
+Alternatively, open the Angular dev server (`npm start` inside `frontend/`) and use the **Register** page at `http://localhost:4200/register`.
+
+</Step>
+
+<Step title="Log in and get your JWT">
+
+Exchange your credentials for a JWT by calling `POST /api/login_check`. The API uses your **email** as the login identifier.
+
+```bash
+curl -s -X POST http://localhost:8050/api/login_check \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "alex@example.com",
+    "password": "supersecret"
+  }'
+```
+
+A successful response returns a `token`:
+
+```json
+{
+  "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9..."
+}
+```
+
+Save this token — you must pass it as a `Bearer` token in the `Authorization` header for all protected endpoints.
+
+```bash
+export TOKEN="eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9..."
+```
+
+<Note>
+  The Angular frontend stores the token in `localStorage` under the key `token` and attaches it automatically to every outgoing request via the `authInterceptor`.
+</Note>
+
+</Step>
+
+<Step title="Log your first workout">
+
+Find an exercise ID you want to log. Fetch the full exercise list from the library:
+
+```bash
+curl -s http://localhost:8050/api/exercises \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Then create a workout entry with `POST /api/workouts`. The required fields are `exercise_id`, `sets`, and `reps`. `weight` and `comments` are optional.
+
+```bash
+curl -s -X POST http://localhost:8050/api/workouts \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "exercise_id": 1,
+    "sets": 4,
+    "reps": 8,
+    "weight": 80.5,
+    "comments": "Felt strong today"
+  }'
+```
+
+A successful response returns HTTP 201 with the new workout's ID:
+
+```json
+{
+  "message": "Workout created successfully",
+  "workout_id": 42
+}
+```
+
+<Tip>
+  You can filter exercises by muscle group by passing the `muscle_group_id` query parameter: `GET /api/exercises?muscle_group_id=2`. See the [exercises API reference](/api/exercises) for details.
+</Tip>
+
+</Step>
+
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
+<Card title="Architecture" icon="sitemap" href="/architecture">
+  Learn how the Angular SPA, Symfony API, and MariaDB fit together.
 </Card>
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
+<Card title="Authentication" icon="lock" href="/api/authentication">
+  Full reference for the register and login endpoints, token format, and expiry.
 </Card>
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
+<Card title="Workouts API" icon="dumbbell" href="/api/workouts">
+  Create, update, and delete workout entries via the REST API.
 </Card>
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
+<Card title="Docker deployment" icon="docker" href="/deployment/docker">
+  Configure and deploy GymFlow with Docker Compose in a production environment.
 </Card>
 
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

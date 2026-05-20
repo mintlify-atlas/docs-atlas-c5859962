@@ -1,0 +1,84 @@
+---
+title: 'GET /api/history — full workout log'
+description: 'Retrieve every workout entry for the authenticated user. Returns id, sets, reps, weight, comments, date, and exercise_name per entry.'
+---
+
+The history endpoint returns every workout entry recorded by the authenticated user, with no pagination. Each object includes the exercise name as a denormalised string so no secondary request is needed to display a complete log.
+
+This endpoint requires a valid JWT. See [Authentication](/api/authentication) for how to obtain a token.
+
+---
+
+## Get workout history
+
+**`GET /api/history`**
+
+This endpoint accepts no query parameters. All entries for the authenticated user are returned in the order they are stored in the database.
+
+**Example request**
+
+```bash
+curl https://api.gymflow.example/api/history \
+  -H "Authorization: Bearer <your_token>"
+```
+
+**Example response — 200 OK**
+
+```json
+[
+  {
+    "id": 301,
+    "sets": 4,
+    "reps": 8,
+    "weight": 80.0,
+    "comments": "Felt strong today",
+    "date": "2024-05-15 09:32:00",
+    "exercise_name": "Bench Press"
+  },
+  {
+    "id": 302,
+    "sets": 3,
+    "reps": 12,
+    "weight": 0.0,
+    "comments": null,
+    "date": "2024-05-15 09:45:00",
+    "exercise_name": "Pull Up"
+  }
+]
+```
+
+An empty array `[]` is returned when the user has no logged workouts.
+
+<ResponseField name="id" type="integer">
+  Unique identifier for the workout entry. Use this with `PUT /api/workouts/{id}` or `DELETE /api/workouts/{id}` to modify the record.
+</ResponseField>
+
+<ResponseField name="sets" type="integer">
+  Number of sets performed.
+</ResponseField>
+
+<ResponseField name="reps" type="integer">
+  Number of repetitions per set.
+</ResponseField>
+
+<ResponseField name="weight" type="float">
+  Weight used. Returns `0` when no weight was recorded at logging time.
+</ResponseField>
+
+<ResponseField name="comments" type="string | null">
+  Free-text notes attached to the entry. `null` when none were provided.
+</ResponseField>
+
+<ResponseField name="date" type="string">
+  Server-side timestamp when the entry was created, formatted as `Y-m-d H:i:s` (e.g. `"2024-05-15 09:32:00"`). This date is always set by the server and cannot be overridden by the client.
+</ResponseField>
+
+<ResponseField name="exercise_name" type="string">
+  Display name of the exercise performed. This is the same string that must be passed as the `exercise` parameter to [GET /api/progress](/api/progress).
+</ResponseField>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `401`  | Missing or invalid Bearer token. |

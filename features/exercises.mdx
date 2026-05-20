@@ -1,0 +1,92 @@
+---
+title: 'Browse and filter the exercise library'
+description: 'Explore GymFlow''s full exercise catalog, filter by muscle group, and log a new workout set directly from any exercise card.'
+---
+
+The exercise library is the starting point for every workout in GymFlow. From the home screen you select a muscle group, which opens a filtered list of exercises belonging to that group. Each exercise is shown as a card with its name and a representative image. Tapping a card opens a quick-log modal so you can record sets, reps, weight, and notes without leaving the page.
+
+## How to browse exercises
+
+<Steps>
+  <Step title="Open the home screen">
+    After logging in you land on the **Muscle Groups** screen. The page calls `GET /api/muscle_groups` and renders one card per group.
+  </Step>
+  <Step title="Select a muscle group">
+    Click any group card. The app navigates to `/exercises?group={id}`, fetches all exercises, and filters the results client-side to show only those whose `muscle_group_id` matches the selected group.
+  </Step>
+  <Step title="Browse exercise cards">
+    Each card shows the exercise name and its image. Scroll through the list to find the movement you want to perform.
+  </Step>
+  <Step title="Log a set from the exercise card">
+    Click any exercise card to open the quick-log modal. Fill in weight, reps, sets, and an optional note, then click **Save workout** to save the entry. The modal defaults to 3 sets, 10 reps, and 0 kg so you only need to change what differs.
+  </Step>
+</Steps>
+
+## What each exercise shows
+
+| Field | Description |
+|---|---|
+| `id` | Unique numeric identifier for the exercise |
+| `name` | Display name shown on the card and in the modal header |
+| `image` | URL of the exercise illustration or photo |
+| `muscle_group_id` | ID of the parent muscle group; used for filtering |
+
+## API reference
+
+### List all muscle groups
+
+```bash
+curl https://api.gymflow.example/api/muscle_groups \
+  -H "Authorization: Bearer <token>"
+```
+
+```json
+[
+  { "id": 1, "name": "Chest", "image": "https://..." },
+  { "id": 2, "name": "Back",  "image": "https://..." },
+  { "id": 3, "name": "Legs",  "image": "https://..." }
+]
+```
+
+### List exercises
+
+```bash
+curl https://api.gymflow.example/api/exercises \
+  -H "Authorization: Bearer <token>"
+```
+
+```json
+[
+  { "id": 12, "name": "Bench Press",     "image": "https://...", "muscle_group_id": 1 },
+  { "id": 13, "name": "Incline Dumbbell","image": "https://...", "muscle_group_id": 1 },
+  { "id": 24, "name": "Squat",           "image": "https://...", "muscle_group_id": 3 }
+]
+```
+
+<Note>
+  To retrieve only the exercises that belong to a specific group, pass the `muscle_group_id` query parameter:
+
+  ```bash
+  curl "https://api.gymflow.example/api/exercises?muscle_group_id=1" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+  The server returns only the exercises whose `muscle_group_id` matches the value you provide. The Angular frontend fetches all exercises and filters them locally, but calling the endpoint with this parameter reduces the payload size.
+</Note>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Log a workout" icon="dumbbell" href="/features/workouts">
+    Learn how to save, edit, and delete individual workout entries.
+  </Card>
+  <Card title="View your history" icon="calendar" href="/features/history">
+    See every workout you have logged in a monthly calendar view.
+  </Card>
+  <Card title="Exercises API" icon="code" href="/api/exercises">
+    Full endpoint reference for the exercises and muscle-groups resources.
+  </Card>
+  <Card title="Track progress" icon="chart-line" href="/features/progress">
+    Visualize how your weight-lifted has changed over time for any exercise.
+  </Card>
+</CardGroup>

@@ -1,0 +1,174 @@
+---
+title: 'Exercises and muscle group REST endpoints'
+description: 'List exercises filtered by muscle group, query exercise–muscle mappings, and retrieve all muscle groups. All three endpoints require a valid JWT.'
+---
+
+The exercise endpoints expose the GymFlow exercise catalogue and its related muscle data. All three endpoints require a valid JWT in the `Authorization` header — they follow the same authentication rules as the rest of the `/api` routes. They are typically called to populate selection lists before a user logs a workout. See [Authentication](/api/authentication) for how to obtain a token.
+
+---
+
+## List exercises
+
+Returns all exercises, or a filtered subset by muscle group.
+
+**`GET /api/exercises`**
+
+<ParamField query="muscle_group_id" type="integer">
+  When provided, only exercises belonging to the specified muscle group are returned. Omit to return all exercises.
+</ParamField>
+
+**Example — all exercises**
+
+```bash
+curl https://api.gymflow.example/api/exercises
+```
+
+**Example — filtered by muscle group**
+
+```bash
+curl "https://api.gymflow.example/api/exercises?muscle_group_id=3"
+```
+
+**Example response — 200 OK**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Bench Press",
+    "image": "bench_press.png",
+    "muscle_group_id": 3
+  },
+  {
+    "id": 2,
+    "name": "Incline Dumbbell Press",
+    "image": "incline_db_press.png",
+    "muscle_group_id": 3
+  }
+]
+```
+
+<ResponseField name="id" type="integer">
+  Unique identifier for the exercise. Use this value as `exercise_id` when creating a workout.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the exercise. This string must be used verbatim when querying the [progress endpoint](/api/progress).
+</ResponseField>
+
+<ResponseField name="image" type="string">
+  Filename or path to the exercise illustration. May be `null` if no image is available.
+</ResponseField>
+
+<ResponseField name="muscle_group_id" type="integer">
+  The ID of the muscle group this exercise belongs to. Matches the `id` field returned by `/api/muscle_groups`.
+</ResponseField>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `404`  | No exercises exist (empty catalogue) or no exercises match the given `muscle_group_id`. |
+
+---
+
+## List exercise–muscle mappings
+
+Returns the join table between exercises and individual muscles, including the role each muscle plays (primary mover, secondary, etc.).
+
+**`GET /api/exercises_muscles`**
+
+**Example request**
+
+```bash
+curl https://api.gymflow.example/api/exercises_muscles
+```
+
+**Example response — 200 OK**
+
+```json
+[
+  {
+    "id": 1,
+    "role": "primary",
+    "muscle_id": 5,
+    "exercise_id": 1
+  },
+  {
+    "id": 2,
+    "role": "secondary",
+    "muscle_id": 7,
+    "exercise_id": 1
+  }
+]
+```
+
+<ResponseField name="id" type="integer">
+  Unique identifier for this mapping record.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  The muscle's role in the exercise (for example `"primary"` or `"secondary"`).
+</ResponseField>
+
+<ResponseField name="muscle_id" type="integer">
+  ID of the muscle involved.
+</ResponseField>
+
+<ResponseField name="exercise_id" type="integer">
+  ID of the exercise this mapping belongs to.
+</ResponseField>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `404`  | No mappings found in the database. |
+
+---
+
+## List muscle groups
+
+Returns all muscle groups available in the catalogue.
+
+**`GET /api/muscle_groups`**
+
+**Example request**
+
+```bash
+curl https://api.gymflow.example/api/muscle_groups
+```
+
+**Example response — 200 OK**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Back",
+    "image": "back.png"
+  },
+  {
+    "id": 2,
+    "name": "Legs",
+    "image": "legs.png"
+  },
+  {
+    "id": 3,
+    "name": "Chest",
+    "image": "chest.png"
+  }
+]
+```
+
+<ResponseField name="id" type="integer">
+  Unique identifier for the muscle group. Pass this as `muscle_group_id` to filter exercises.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the muscle group.
+</ResponseField>
+
+<ResponseField name="image" type="string">
+  Filename or path to the muscle group illustration. May be `null`.
+</ResponseField>

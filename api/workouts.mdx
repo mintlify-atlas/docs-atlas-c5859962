@@ -1,0 +1,183 @@
+---
+title: 'Create, update, and delete workout entries'
+description: 'POST /api/workouts logs a set. PUT /api/workouts/{id} edits it. DELETE removes it. All require a JWT and owner-only enforcement on mutations.'
+---
+
+The workout endpoints let an authenticated user log, edit, and remove individual workout entries. Every entry records a single exercise performed with a specific number of sets, reps, and optional weight. The server always sets the timestamp to the moment of creation — clients cannot supply a custom date.
+
+All three endpoints require a valid JWT. See [Authentication](/api/authentication) for how to obtain a token.
+
+---
+
+## Create a workout
+
+Logs a new workout entry for the authenticated user.
+
+**`POST /api/workouts`**
+
+<ParamField body="exercise_id" type="integer" required>
+  The ID of the exercise performed. Must match an existing exercise from `GET /api/exercises`.
+</ParamField>
+
+<ParamField body="sets" type="integer" required>
+  Number of sets completed.
+</ParamField>
+
+<ParamField body="reps" type="integer" required>
+  Number of repetitions per set.
+</ParamField>
+
+<ParamField body="weight" type="float">
+  Weight used in kilograms (or any consistent unit). Defaults to `0` if omitted.
+</ParamField>
+
+<ParamField body="comments" type="string">
+  Optional free-text notes about the set (e.g. form cues, perceived effort).
+</ParamField>
+
+**Example request**
+
+```bash
+curl -X POST https://api.gymflow.example/api/workouts \
+  -H "Authorization: Bearer <your_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "exercise_id": 1,
+    "sets": 4,
+    "reps": 8,
+    "weight": 80.0,
+    "comments": "Felt strong today"
+  }'
+```
+
+**Example response — 201 Created**
+
+```json
+{
+  "message": "Workout created successfully",
+  "workout_id": 317
+}
+```
+
+<ResponseField name="message" type="string">
+  Confirmation string. Always `"Workout created successfully"` on success.
+</ResponseField>
+
+<ResponseField name="workout_id" type="integer">
+  The auto-generated ID of the new workout entry. Use this to update or delete the entry later.
+</ResponseField>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `400`  | Request body is not valid JSON, or `exercise_id`, `sets`, or `reps` is missing. |
+| `401`  | Missing or invalid Bearer token. |
+| `404`  | No exercise found with the given `exercise_id`. |
+
+---
+
+## Update a workout
+
+Updates one or more fields of an existing workout entry. Only the entry's owner may update it. All fields are optional; omitted fields retain their current values.
+
+**`PUT /api/workouts/{id}`**
+
+<ParamField path="id" type="integer" required>
+  The ID of the workout entry to update, as returned by `POST /api/workouts`.
+</ParamField>
+
+<ParamField body="sets" type="integer">
+  Updated number of sets.
+</ParamField>
+
+<ParamField body="reps" type="integer">
+  Updated number of repetitions.
+</ParamField>
+
+<ParamField body="weight" type="float">
+  Updated weight value.
+</ParamField>
+
+<ParamField body="comments" type="string">
+  Updated comments.
+</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT https://api.gymflow.example/api/workouts/317 \
+  -H "Authorization: Bearer <your_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "reps": 10,
+    "weight": 82.5
+  }'
+```
+
+**Example response — 200 OK**
+
+```json
+{
+  "message": "Workout updated"
+}
+```
+
+<ResponseField name="message" type="string">
+  Confirmation string. Always `"Workout updated"` on success.
+</ResponseField>
+
+<Warning>
+  The API returns `403 Forbidden` if you attempt to update a workout entry that belongs to a different user. Only the user who created the entry can modify it.
+</Warning>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `401`  | Missing or invalid Bearer token. |
+| `403`  | The workout exists but was created by a different user. |
+| `404`  | No workout found with the given `id`. |
+
+---
+
+## Delete a workout
+
+Permanently removes a workout entry. Only the entry's owner may delete it.
+
+**`DELETE /api/workouts/{id}`**
+
+<ParamField path="id" type="integer" required>
+  The ID of the workout entry to delete.
+</ParamField>
+
+**Example request**
+
+```bash
+curl -X DELETE https://api.gymflow.example/api/workouts/317 \
+  -H "Authorization: Bearer <your_token>"
+```
+
+**Example response — 200 OK**
+
+```json
+{
+  "message": "Workout deleted"
+}
+```
+
+<ResponseField name="message" type="string">
+  Confirmation string. Always `"Workout deleted"` on success.
+</ResponseField>
+
+<Warning>
+  The API returns `403 Forbidden` if you attempt to delete a workout entry that belongs to a different user. Deletion is permanent and cannot be undone.
+</Warning>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `401`  | Missing or invalid Bearer token. |
+| `403`  | The workout exists but was created by a different user. |
+| `404`  | No workout found with the given `id`. |

@@ -1,0 +1,141 @@
+---
+title: 'Read and update your GymFlow profile'
+description: 'GET /api/me returns your profile fields. PUT /api/me updates name, username, email, and location for the authenticated user.'
+---
+
+The `/api/me` endpoints let an authenticated user read and update their own profile. Both routes scope to the identity encoded in the Bearer token, so no user ID is required in the path.
+
+All requests to these endpoints require a valid JWT. See [Authentication](/api/authentication) for how to obtain a token.
+
+---
+
+## Get current user
+
+Returns the profile of the user identified by the Bearer token.
+
+**`GET /api/me`**
+
+**Example request**
+
+```bash
+curl https://api.gymflow.example/api/me \
+  -H "Authorization: Bearer <your_token>"
+```
+
+**Example response — 200 OK**
+
+```json
+{
+  "id": 42,
+  "email": "alex@example.com",
+  "username": "alex",
+  "location": "Barcelona",
+  "name": "alex"
+}
+```
+
+<ResponseField name="id" type="integer">
+  Auto-generated primary key for the user.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  The email address used to log in and identify the account.
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  The user's display name.
+</ResponseField>
+
+<ResponseField name="location" type="string">
+  The user's location string.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The user's full name. Set to the value of `username` at registration time unless subsequently updated.
+</ResponseField>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `401`  | Missing or invalid Bearer token. |
+
+---
+
+## Update current user
+
+Updates one or more profile fields for the authenticated user. All fields are optional; omitted fields retain their current values.
+
+**`PUT /api/me`**
+
+<ParamField body="name" type="string">
+  Full name to display on the profile.
+</ParamField>
+
+<ParamField body="username" type="string">
+  Display name / handle.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Email address. This also updates the login identifier.
+</ParamField>
+
+<ParamField body="location" type="string">
+  Location string.
+</ParamField>
+
+**Example request**
+
+```bash
+curl -X PUT https://api.gymflow.example/api/me \
+  -H "Authorization: Bearer <your_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Alexandra",
+    "location": "Madrid"
+  }'
+```
+
+**Example response — 200 OK**
+
+```json
+{
+  "message": "Profile updated",
+  "user": {
+    "name": "Alexandra",
+    "username": "alex",
+    "email": "alex@example.com",
+    "location": "Madrid"
+  }
+}
+```
+
+<ResponseField name="message" type="string">
+  Confirmation string. Always `"Profile updated"` on success.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  The updated profile fields.
+</ResponseField>
+
+<ResponseField name="user.name" type="string">
+  Updated full name.
+</ResponseField>
+
+<ResponseField name="user.username" type="string">
+  Updated display name.
+</ResponseField>
+
+<ResponseField name="user.email" type="string">
+  Updated email address.
+</ResponseField>
+
+<ResponseField name="user.location" type="string">
+  Updated location.
+</ResponseField>
+
+**Error responses**
+
+| Status | Meaning |
+|--------|---------|
+| `401`  | Missing or invalid Bearer token. |

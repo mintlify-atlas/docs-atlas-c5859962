@@ -1,0 +1,101 @@
+---
+title: "Configure GymFlow environment variables"
+description: "All environment variables the GymFlow Symfony backend requires: DATABASE_URL, APP_SECRET, JWT_PASSPHRASE, MAILER_DSN, and CORS settings for dev and production."
+---
+
+GymFlow's Symfony backend reads runtime configuration from environment variables. The committed `backend/.env.dev` file only contains `APP_SECRET`. Variables like `DATABASE_URL` and `JWT_PASSPHRASE` must be provided via a `backend/.env.local` file (gitignored) or injected through the container environment at runtime. The table below documents all variables the application requires.
+
+<Note>
+  For a production deployment, create a `backend/.env.local` file and set each variable there. This file is gitignored by Symfony by default and will not be committed to the repository.
+</Note>
+
+## Backend environment variables
+
+### Application
+
+| Variable | Default (`.env.dev`) | Description |
+|---|---|---|
+| `APP_ENV` | `dev` | Symfony environment. Set to `prod` for production deployments. |
+| `APP_SECRET` | `44119a0f3ac3f66c42e542c4576e2344` | A cryptographic secret used to sign cookies and CSRF tokens. Must be a long, random string. |
+
+<Warning>
+  The `APP_SECRET` value in `.env.dev` is a placeholder committed for development convenience. You must replace it with a unique, randomly generated value before deploying to any public environment. Generate one with: `php -r "echo bin2hex(random_bytes(32));"`. Never share or reuse this value across environments.
+</Warning>
+
+### Database
+
+| Variable | Required value | Description |
+|---|---|---|
+| `DATABASE_URL` | `mysql://root:root@gymflow-db-server:3306/gymflow?serverVersion=10.11.16-MariaDB&charset=utf8mb4` | Doctrine DBAL connection string. The hostname `gymflow-db-server` is the Docker Compose service name resolved inside `gymflow_network`. Must be set in `.env.local` — not present in `.env.dev`. |
+
+The `DATABASE_URL` format for MariaDB follows the Doctrine DSN convention:
+
+```
+mysql://<user>:<password>@<host>:<port>/<dbname>?serverVersion=<version>&charset=utf8mb4
+```
+
+The `serverVersion` query parameter must match the MariaDB version defined in `docker-compose.yml` (`mariadb:10.11`). Doctrine uses it to generate version-appropriate SQL.
+
+### JWT authentication
+
+GymFlow uses `lexik/jwt-authentication-bundle` to issue and validate JSON Web Tokens. The bundle reads an RSA key pair from `backend/config/jwt/`:
+
+| Variable | Description |
+|---|---|
+| `JWT_PASSPHRASE` | Passphrase used to encrypt the RSA private key at `config/jwt/private.pem`. Required at runtime to sign new tokens. Must be set in `.env.local` — not present in `.env.dev`. |
+
+Tokens are valid for **3600 seconds** (1 hour), as configured in `config/packages/lexik_jwt_authentication.yaml`. The key files are referenced by path inside the container and are not stored as environment variables.
+
+To generate a fresh RSA key pair, run the following inside the PHP container:
+
+```bash
+docker exec -it gymflow_php_server bash
+php bin/console lexik:jwt:generate-keypair
+```
+
+<Warning>
+  The private key at `config/jwt/private.pem` and the `JWT_PASSPHRASE` must be kept secret. Rotating them invalidates all existing tokens and forces all logged-in users to re-authenticate.
+</Warning>
+
+### Mailer
+
+| Variable | Development default | Description |
+|---|---|
+| `MAILER_DSN` | `null://null` | Symfony Mailer transport DSN. The `null://null` value discards all outgoing mail silently, which is suitable for development. Replace with an SMTP DSN for transactional email in production (e.g., `smtp://user:pass@smtp.example.com:587`). |
+
+### CORS
+
+CORS is managed by `nelmio/cors-bundle`. The configuration is defined in `config/packages/nelmio_cors.yaml` and is not controlled by environment variables. The current settings are:
+
+- `^/api/` routes: allow origin `*`, methods `GET POST PUT DELETE OPTIONS`, headers `Content-Type Authorization X-Requested-With`, `max_age` 3600.
+- `^/` routes: allow origin matching `^http://localhost:[0-9]+` (any localhost port), same methods and headers.
+
+If you need to restrict allowed origins in production, edit `config/packages/nelmio_cors.yaml` and set `allow_origin` to the exact list of permitted origins.
+
+## Frontend environment
+
+The Angular frontend reads its API base URL from `frontend/src/environments/`:
+
+| File | `production` | `apiUrl` |
+|---|---|---|
+| `environment.ts` | `false` | `http://localhost:8050/api` |
+| `environment.prod.ts` | `true` | `/api` |
+
+In development (`ng serve`), the frontend calls the API at `http://localhost:8050/api`, which maps to the `gymflow_php_server` container on port `8050`. In a production build, `apiUrl` resolves to `/api` and relies on the web server or reverse proxy to route `/api` requests to the Symfony backend.
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Docker Compose setup" icon="docker" href="/deployment/docker">
+    Container definitions, port mappings, and the gymflow_network configuration.
+  </Card>
+  <Card title="Database setup" icon="database" href="/deployment/database">
+    Run migrations and load reference data into the MariaDB container.
+  </Card>
+  <Card title="Authentication" icon="lock" href="/api/authentication">
+    How GymFlow issues and validates JWT tokens for all API requests.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    End-to-end walkthrough from clone to logging your first workout.
+  </Card>
+</CardGroup>
